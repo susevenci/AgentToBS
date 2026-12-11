@@ -4,7 +4,16 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.api import chat, llm, mcp, memory, sessions, skills
+
 app = FastAPI(title="AgentToBS", version="1.0.0")
+
+app.include_router(chat.router)
+app.include_router(llm.router)
+app.include_router(mcp.router)
+app.include_router(memory.router)
+app.include_router(sessions.router)
+app.include_router(skills.router)
 
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 

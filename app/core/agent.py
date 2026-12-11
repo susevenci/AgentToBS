@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from app.config import Settings
+from app.core.events import sse
 from app.core.memory import MemoryStore
 from app.core.skills import SkillLoader
 from app.core.subagent import SubagentRunner, subagent_tool_schemas
@@ -467,3 +468,42 @@ class AgentLoop:
         final = "（达到最大步数，已停止）"
         self.on_event("error", {"message": final})
         return {"final": final, "steps": self.settings.max_steps, "completed": False}
+
+    async def stream(
+        self,
+        user_message: str,
+        session_id: str = "default",
+        temperature: float | None = None,
+    ):
+        """把 run() 产生的事件转成 SSE 文本帧逐帧产出。"""
+        queue: asyncio.Queue = asyncio.Queue()
+        previous = self.on_event
+
+        def emit(event: str, data: dict) -> None:
+            queue.put_nowait(sse(event, data))
+
+        self.on_event = emit
+        task = asyncio.create_task(
+            self.run(user_message, session_id=session_id, temperature=temperature)
+        )
+        try:
+            while True:
+                try:
+                    frame = queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    if task.done():
+                        break
+                    await asyncio.sleep(0.01)
+                    continue
+                yield frame
+            result = await task
+            yield sse(
+                "done",
+                {
+                    "session_id": session_id,
+                    "steps": result["steps"],
+                    "completed": result["completed"],
+                },
+            )
+        finally:
+            self.on_event = previous
