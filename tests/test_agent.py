@@ -1,0 +1,139 @@
+import asyncio
+import copy
+from types import SimpleNamespace
+
+from app.config import Settings
+from app.core.agent import AgentLoop
+from app.core.memory import MemoryStore
+from app.core.tools.base import make_tool
+
+
+class FakeMessage:
+    def __init__(self, content=None, tool_calls=None):
+        self.content = content
+        self.tool_calls = tool_calls or []
+
+
+class FakeCompletions:
+    def __init__(self, replies):
+        self.replies = list(replies)
+        self.calls = []
+
+    async def create(self, **kwargs):
+        snapshot = dict(kwargs)
+        snapshot["messages"] = copy.deepcopy(kwargs["messages"])
+        self.calls.append(snapshot)
+        reply = self.replies.pop(0)
+        return SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=FakeMessage(reply.get("content"), reply.get("tool_calls", []))
+                )
+            ]
+        )
+
+
+def make_llm(completions):
+    return SimpleNamespace(chat=SimpleNamespace(completions=completions))
+
+
+def tool_call(call_id, name, arguments):
+    return SimpleNamespace(
+        id=call_id,
+        function=SimpleNamespace(name=name, arguments=arguments),
+    )
+
+
+def make_loop(tmp_path, completions, **settings_kwargs):
+    settings = Settings(workspace_root=tmp_path, **settings_kwargs)
+    settings.ensure_dirs()
+    memory = MemoryStore(settings.memory_dir, settings.templates_dir, settings.sessions_dir)
+    loop = AgentLoop(
+        make_llm(completions),
+        "model-x",
+        tmp_path,
+        settings=settings,
+        memory=memory,
+    )
+    loop.tools.register(
+        make_tool(
+            "echo",
+            "回显输入",
+            {
+                "type": "object",
+                "properties": {"x": {"type": "string"}},
+                "required": ["x"],
+            },
+        ),
+        lambda args: args["x"],
+    )
+    return loop, completions, memory
+
+
+def test_tool_call_roundtrip(tmp_path):
+    tc = tool_call("c1", "echo", '{"x":"hi"}')
+    completions = FakeCompletions([{"tool_calls": [tc]}, {"content": "最终回答"}])
+    loop, completions, _ = make_loop(tmp_path, completions)
+    out = asyncio.run(loop.run("问题"))
+    assert out["final"] == "最终回答"
+    assert out["steps"] == 2
+    messages = completions.calls[1]["messages"]
+    assert messages[-2]["tool_calls"][0]["id"] == "c1"
+    assert messages[-1] == {
+        "role": "tool",
+        "tool_call_id": "c1",
+        "content": "hi",
+        "name": "echo",
+    }
+
+
+def test_todo_reminder_and_clear(tmp_path):
+    add = tool_call("a1", "add_todo", '{"content":"第一步"}')
+    done = tool_call("a2", "set_todo_status", '{"todo_id":1,"status":"completed"}')
+    completions = FakeCompletions(
+        [
+            {"tool_calls": [add]},
+            {"content": "还没做完"},
+            {"tool_calls": [done]},
+            {"content": "全部完成"},
+        ]
+    )
+    loop, completions, _ = make_loop(tmp_path, completions)
+    out = asyncio.run(loop.run("做一件事"))
+    assert out["final"] == "全部完成"
+    assert len(completions.calls) == 4
+    reminder = completions.calls[2]["messages"][-1]
+    assert reminder["role"] == "user" and "尚未全部完成" in reminder["content"]
+    assert loop.todo.items == []
+
+
+def test_compaction_creates_episode(tmp_path):
+    completions = FakeCompletions(
+        [
+            {"content": "回答"},
+            {"content": "早期对话摘要"},
+            {"content": "# 长期记忆\n更新后的记忆\n"},
+        ]
+    )
+    loop, _, memory = make_loop(
+        tmp_path, completions, compact_after=3, keep_recent=1
+    )
+    loop.history.extend(
+        [
+            {"role": "user", "content": "老问题1"},
+            {"role": "assistant", "content": "老回答1"},
+        ]
+    )
+    asyncio.run(loop.run("新问题"))
+    episodes = memory.read_episodes()
+    assert episodes and episodes[0]["metadata"]["summary"] == "早期对话摘要"
+    assert any("早期对话摘要" in str(m.get("content")) for m in loop.history)
+
+
+def test_max_steps_stops(tmp_path):
+    tc = tool_call("c1", "echo", '{"x":"hi"}')
+    completions = FakeCompletions([{"tool_calls": [tc]} for _ in range(5)])
+    loop, _, _ = make_loop(tmp_path, completions, max_steps=2)
+    out = asyncio.run(loop.run("循环"))
+    assert out["completed"] is False
+    assert out["steps"] == 2
