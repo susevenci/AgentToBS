@@ -27,6 +27,9 @@ def test_extract_text():
     assert extract_text([]) == ""
 
 
+import asyncio
+
+
 def test_bridge_call_with_fake_session():
     class FakeResult:
         content = [type("B", (), {"text": "42"})()]
@@ -39,4 +42,6 @@ def test_bridge_call_with_fake_session():
             return FakeResult()
 
     bridge = MCPBridge("http://127.0.0.1:8765/mcp", session=FakeSession())
+    asyncio.run(bridge.connect())
     assert bridge.openai_tools()[0]["function"]["name"] == "add"
+    assert asyncio.run(bridge.call_tool("add", {"a": 1})) == "42"

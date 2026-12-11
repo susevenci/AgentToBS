@@ -58,16 +58,17 @@ class MCPBridge:
         self.error: str | None = None
 
     async def connect(self) -> "MCPBridge":
-        if self._session is not None:
-            return self
         try:
-            stack = AsyncExitStack()
-            read, write = await stack.enter_async_context(streamable_http_client(self.url))
-            session = await stack.enter_async_context(ClientSession(read, write))
-            await session.initialize()
-            result = await session.list_tools()
-            self._stack = stack
-            self._session = session
+            if self._session is None:
+                stack = AsyncExitStack()
+                read, write = await stack.enter_async_context(
+                    streamable_http_client(self.url)
+                )
+                session = await stack.enter_async_context(ClientSession(read, write))
+                await session.initialize()
+                self._stack = stack
+                self._session = session
+            result = await self._session.list_tools()
             self.tools = list(result.tools)
         except Exception as exc:
             self.error = str(exc)
