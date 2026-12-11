@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/store.ts","./src/types.ts","./src/api/client.ts","./src/pages/chat.tsx","./src/pages/sessions.tsx","./src/pages/settings.tsx"],"version":"5.9.3"}
