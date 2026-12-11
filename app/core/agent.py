@@ -170,12 +170,20 @@ class AgentLoop:
             result_max_chars=self.settings.tool_result_max_chars,
             dangerous_patterns=self.settings.dangerous_command_patterns,
         )
-        for name in (
-            "run_command", "web_fetch", "load_skill", "read_file", "write_file", "glob"
-        ):
-            self.tools.register(
-                BUILTIN_SCHEMAS[name], getattr(builtin, self._method_name(name))
-            )
+        tool_bindings = {
+            "run_command": lambda a: builtin.run_command(a.get("command", "")),
+            "web_fetch": lambda a: builtin.web_fetch(
+                a.get("url", ""),
+                a.get("extract_mode", "text"),
+                a.get("max_chars", 8000),
+            ),
+            "read_file": lambda a: builtin.read_file(a.get("path", "")),
+            "write_file": lambda a: builtin.write_file(a.get("path", ""), a.get("content", "")),
+            "glob": lambda a: builtin.glob(a.get("pattern", "")),
+            "load_skill": lambda a: builtin.load_skill(a.get("skill_name", "")),
+        }
+        for name, handler in tool_bindings.items():
+            self.tools.register(BUILTIN_SCHEMAS[name], handler)
         self.tools.register(
             BUILTIN_SCHEMAS["save_memory"], lambda args: builtin.save_memory(args.get("note", ""))
         )
@@ -200,10 +208,6 @@ class AgentLoop:
             self.on_event,
         )
         self.history = [{"role": "system", "content": self.build_system_prompt()}]
-
-    @staticmethod
-    def _method_name(name: str) -> str:
-        return name
 
     def build_system_prompt(self) -> str:
         episode_file = self.settings.memory_dir / f"{datetime.now():%Y-%m-%d}.md"

@@ -130,6 +130,39 @@ def test_compaction_creates_episode(tmp_path):
     assert any("早期对话摘要" in str(m.get("content")) for m in loop.history)
 
 
+def test_builtin_tools_receive_unwrapped_args(tmp_path):
+    skill_dir = tmp_path / "skills" / "demo"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: demo-skill\ndescription: 测试技能\n---\n技能正文",
+        encoding="utf-8",
+    )
+    (tmp_path / "skills").mkdir(parents=True, exist_ok=True)
+
+    tc_write = tool_call("w1", "write_file", '{"path":"hello.txt","content":"内容A"}')
+    tc_read = tool_call("r1", "read_file", '{"path":"hello.txt"}')
+    tc_skill = tool_call("s1", "load_skill", '{"skill_name":"demo-skill"}')
+    completions = FakeCompletions(
+        [
+            {"tool_calls": [tc_write, tc_skill]},
+            {"tool_calls": [tc_read]},
+            {"content": "完成"},
+        ]
+    )
+    loop, _, memory = make_loop(tmp_path, completions, skills_dirs=["skills"])
+    out = asyncio.run(loop.run("写文件并读回"))
+    assert out["final"] == "完成"
+    assert (tmp_path / "hello.txt").read_text(encoding="utf-8") == "内容A"
+
+    results = {
+        item["name"]: item["content"]
+        for item in memory.read_session("default")
+        if item.get("role") == "tool"
+    }
+    assert "内容A" in results["read_file"]
+    assert "技能正文" in results["load_skill"]
+
+
 def test_max_steps_stops(tmp_path):
     tc = tool_call("c1", "echo", '{"x":"hi"}')
     completions = FakeCompletions([{"tool_calls": [tc]} for _ in range(5)])
