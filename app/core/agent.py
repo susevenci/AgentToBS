@@ -199,6 +199,11 @@ class AgentLoop:
             lambda args: self.todo.set_status(args.get("todo_id", 0), args.get("status", "")),
         )
         self.tools.register(BUILTIN_SCHEMAS["list_todos"], lambda args: self.todo.list())
+        # dispatch_subagent 的调用在 run 循环里被特殊拦截，此处仅注册 schema 供模型发现
+        self.tools.register(
+            BUILTIN_SCHEMAS["dispatch_subagent"],
+            lambda args: "Error: dispatch_subagent 由主循环直接处理，不应在此执行。",
+        )
 
         self.subagents = SubagentRunner(
             self.llm,

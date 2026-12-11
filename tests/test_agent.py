@@ -163,6 +163,41 @@ def test_builtin_tools_receive_unwrapped_args(tmp_path):
     assert "技能正文" in results["load_skill"]
 
 
+def test_dispatch_subagent_visible_and_runs(tmp_path):
+    names = [s["function"]["name"] for s in make_loop(tmp_path, FakeCompletions([]))[0].all_schemas()]
+    assert "dispatch_subagent" in names
+
+    (tmp_path / "hello.txt").write_text("子智能体读到了内容", encoding="utf-8")
+    dispatch = tool_call(
+        "d1", "dispatch_subagent",
+        '{"task":"读取 hello.txt 并回禀内容","agent_type":"tanshi"}',
+    )
+    sub_read = tool_call("r1", "read_file", '{"path":"hello.txt"}')
+    completions = FakeCompletions(
+        [
+            {"tool_calls": [dispatch]},
+            {"tool_calls": [sub_read]},
+            {"content": "读到了：子智能体读到了内容"},
+            {"content": "转述子智能体结论：读到了内容"},
+        ]
+    )
+    events = []
+    loop, completions, _ = make_loop(tmp_path, completions)
+    handler = lambda name, payload: events.append((name, payload))
+    loop.on_event = handler
+    loop.subagents.on_event = handler
+    out = asyncio.run(loop.run("派子智能体读文件"))
+    assert out["final"] == "转述子智能体结论：读到了内容"
+    subagent_events = [p for n, p in events if n == "subagent"]
+    assert any(p["type"] == "tanshi" and p["status"] == "running" for p in subagent_events)
+    assert any(p["status"] == "done" and "读到了" in p["summary"] for p in subagent_events)
+    tool_results = [
+        p for n, p in events if n == "tool_result" and p["name"] == "dispatch_subagent"
+    ]
+    assert tool_results and "读到了" in tool_results[0]["content"]
+    assert any("侦察兵" in str(c["messages"]) for c in completions.calls)
+
+
 def test_max_steps_stops(tmp_path):
     tc = tool_call("c1", "echo", '{"x":"hi"}')
     completions = FakeCompletions([{"tool_calls": [tc]} for _ in range(5)])
