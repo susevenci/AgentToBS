@@ -114,3 +114,65 @@ def test_chat_sse_stream(monkeypatch):
     assert "event: token" in response.text
     assert "event: done" in response.text
     assert created and created[0].closed
+
+
+def test_chat_full_pipeline_sse(monkeypatch, tmp_path):
+    from app.api import chat as chat_module
+
+    settings = Settings(workspace_root=tmp_path)
+    settings.ensure_dirs()
+    app.dependency_overrides[get_settings] = lambda: settings
+
+    calls = []
+
+    class FakeCompletions:
+        async def create(self, **kwargs):
+            calls.append(kwargs)
+            if len(calls) == 1:
+                tc = SimpleNamespace(
+                    id="x1",
+                    function=SimpleNamespace(name="add_todo", arguments='{"content":"步骤一"}'),
+                )
+                message = SimpleNamespace(content=None, tool_calls=[tc])
+            elif len(calls) == 2:
+                tc = SimpleNamespace(
+                    id="x2",
+                    function=SimpleNamespace(
+                        name="set_todo_status",
+                        arguments='{"todo_id":1,"status":"completed"}',
+                    ),
+                )
+                message = SimpleNamespace(content=None, tool_calls=[tc])
+            else:
+                message = SimpleNamespace(content="任务完成", tool_calls=[])
+            return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+    fake_llm = SimpleNamespace(
+        chat=SimpleNamespace(completions=FakeCompletions())
+    )
+    monkeypatch.setattr(chat_module, "AsyncOpenAI", lambda **kwargs: fake_llm)
+
+    client = TestClient(app)
+    try:
+        response = client.post(
+            "/api/chat",
+            json={
+                "session_id": "pipeline",
+                "message": "执行任务",
+                "llm": {
+                    "base_url": "http://mock/v1",
+                    "api_key": "",
+                    "model": "mock-model",
+                },
+            },
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    text = response.text
+    assert response.status_code == 200
+    assert "event: tool_call" in text
+    assert "event: todo" in text
+    assert "event: token" in text
+    assert "event: done" in text
+    assert "任务完成" in text
