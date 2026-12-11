@@ -57,6 +57,7 @@ export default function App() {
             <span>{NAV.find((item) => item.id === page)?.label}</span>
           </div>
           <div className="topbar-meta">
+            <span className="light-source" title="光源：左上" />
             <span>workspace: ./AgentToBS</span>
             <span className="divider" />
             <span>stream: SSE</span>
