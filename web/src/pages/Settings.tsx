@@ -105,7 +105,7 @@ export default function Settings({ initial, onSaved }: Props) {
       <section className="panel span-two">
         <div className="panel-head">
           <span className="panel-no">01</span>
-          <h2>模型连接</h2>
+          <h2>模型连接 <span className="en">MODEL LINK</span></h2>
           <span className="panel-note">OPENAI COMPATIBLE ENDPOINT</span>
         </div>
         <div className="field-grid">
@@ -179,7 +179,7 @@ export default function Settings({ initial, onSaved }: Props) {
       <section className="panel">
         <div className="panel-head">
           <span className="panel-no">02</span>
-          <h2>技能目录</h2>
+          <h2>技能目录 <span className="en">SKILLS</span></h2>
           <span className="panel-note">SKILL.md SCAN</span>
         </div>
         <label className="field">
@@ -200,7 +200,7 @@ export default function Settings({ initial, onSaved }: Props) {
       <section className="panel">
         <div className="panel-head">
           <span className="panel-no">03</span>
-          <h2>MCP 服务</h2>
+          <h2>MCP 服务 <span className="en">SERVERS</span></h2>
           <span className="panel-note">STREAMABLE HTTP</span>
         </div>
         <div className="mcp-list">

@@ -58,10 +58,10 @@ export default function Sessions() {
 
   return (
     <div className="archive-grid">
-      <section className="panel">
+      <section className="panel panel-sessions">
         <div className="panel-head">
           <span className="panel-no">01</span>
-          <h2>会话记录</h2>
+          <h2>会话记录 <span className="en">RECORDS</span></h2>
           <button className="btn tiny" onClick={() => void refresh()}>刷新</button>
         </div>
         <div className="session-list">
@@ -80,10 +80,10 @@ export default function Sessions() {
         </div>
       </section>
 
-      <section className="panel span-two">
+      <section className="panel panel-records">
         <div className="panel-head">
           <span className="panel-no">02</span>
-          <h2>消息流水</h2>
+          <h2>消息流水 <span className="en">LOG</span></h2>
           <span className="panel-note">{selected.slice(0, 12) || 'UNSELECTED'}</span>
           {selected && (
             <span className="head-actions">
@@ -104,28 +104,28 @@ export default function Sessions() {
         </div>
       </section>
 
-      <section className="panel">
+      <section className="panel panel-memory">
         <div className="panel-head">
           <span className="panel-no">03</span>
-          <h2>长期记忆</h2>
+          <h2>长期记忆 <span className="en">MEMORY</span></h2>
           <span className="panel-note">MEMORY.md</span>
         </div>
         <pre className="memory-block">{memory?.long_term || '暂无'}</pre>
       </section>
 
-      <section className="panel">
+      <section className="panel panel-user">
         <div className="panel-head">
           <span className="panel-no">04</span>
-          <h2>用户档案</h2>
+          <h2>用户档案 <span className="en">PROFILE</span></h2>
           <span className="panel-note">USER.md</span>
         </div>
         <pre className="memory-block">{memory?.user_profile || '暂无'}</pre>
       </section>
 
-      <section className="panel span-two">
+      <section className="panel panel-episodes">
         <div className="panel-head">
           <span className="panel-no">05</span>
-          <h2>情景记忆</h2>
+          <h2>情景记忆 <span className="en">EPISODES</span></h2>
           <span className="panel-note">{memory?.episodes.length ?? 0} EPISODES</span>
         </div>
         <div className="episode-list">

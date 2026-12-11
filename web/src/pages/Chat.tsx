@@ -21,9 +21,9 @@ interface SubEvent {
 }
 
 const TODO_ICON: Record<TodoItem['status'], string> = {
-  pending: '[ ]',
-  in_progress: '[~]',
-  completed: '[x]',
+  pending: '□',
+  in_progress: '▶',
+  completed: '✓',
 }
 
 export default function Chat({ llm }: { llm: LLMConfig }) {
@@ -170,8 +170,8 @@ export default function Chat({ llm }: { llm: LLMConfig }) {
     <div className="chat-grid">
       <section className="panel conversation">
         <div className="panel-head">
-          <span className="panel-no">LIVE</span>
-          <h2>对话主链路</h2>
+          <span className="panel-no">RUN</span>
+          <h2>对话主链路 <span className="en">TRANSCRIPT</span></h2>
           <span className="session-tag">
             SESSION {sessionId.slice(0, 8)}
             <button className="icon-btn" onClick={resetSession} title="新建会话">↻</button>
@@ -182,10 +182,10 @@ export default function Chat({ llm }: { llm: LLMConfig }) {
           {messages.length === 0 && (
             <div className="welcome">
               <div className="welcome-mark">A/B</div>
-              <h3>等待指令</h3>
+              <h3>AWAITING INPUT</h3>
               <p>输入任务，观察模型如何拆解计划、调用工具、派遣子智能体并逐步完成。</p>
               <div className="welcome-hints">
-                <span>工具调用</span><span>MCP</span><span>技能加载</span><span>计划执行</span><span>子智能体</span><span>会话记忆</span>
+                <span>工具 / TOOLS</span><span>MCP</span><span>技能 / SKILLS</span><span>计划 / PLAN</span><span>子智能体 / SUB</span><span>记忆 / MEMORY</span>
               </div>
             </div>
           )}
@@ -217,7 +217,7 @@ export default function Chat({ llm }: { llm: LLMConfig }) {
             rows={3}
           />
           <div className="composer-actions">
-            <span className="composer-hint">{running ? '正在执行工具链…' : 'READY'}</span>
+            <span className="composer-hint">{running ? 'EXECUTING TOOL CHAIN…' : 'READY // ENTER TO SEND'}</span>
             {running ? (
               <button className="btn danger" onClick={() => void stop()}>停止</button>
             ) : (
@@ -231,7 +231,7 @@ export default function Chat({ llm }: { llm: LLMConfig }) {
         <section className="panel compact">
           <div className="panel-head">
             <span className="panel-no">A</span>
-            <h2>执行计划</h2>
+            <h2>执行计划 <span className="en">PLAN</span></h2>
             <span className="panel-note">{todos.filter((item) => item.status === 'completed').length}/{todos.length}</span>
           </div>
           <div className="todo-list">
@@ -248,7 +248,7 @@ export default function Chat({ llm }: { llm: LLMConfig }) {
         <section className="panel compact grow">
           <div className="panel-head">
             <span className="panel-no">B</span>
-            <h2>工具时间线</h2>
+            <h2>工具时间线 <span className="en">TRACE</span></h2>
             <span className="panel-note">{toolEvents.length} CALLS</span>
           </div>
           <div className="tool-list">
@@ -275,7 +275,7 @@ export default function Chat({ llm }: { llm: LLMConfig }) {
         <section className="panel compact">
           <div className="panel-head">
             <span className="panel-no">C</span>
-            <h2>子智能体</h2>
+            <h2>子智能体 <span className="en">SUB-UNITS</span></h2>
             <span className="panel-note">{subEvents.length} DISPATCHED</span>
           </div>
           <div className="sub-list">

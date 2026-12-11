@@ -1,59 +1,73 @@
 # AgentToBS UI 视觉规范（UI SPEC）
 
-- 版本：v1.0 / 2026-12-11
-- 风格：新拟物派（Neumorphism / Soft UI），参考 StyleKit Neumorphism Showcase
+- 版本：v2.0 / 2026-12-11
+- 风格：蓝图控制台（Blueprint Console）+ 黑白双主题
 - 适用范围：`web/src/` 全部页面与组件
+- 取代：v1.0 新拟物派规范（已确认不适合本智能体前端）
 
 ## 1. 设计定位
 
-「柔软的控制面板」：把深色工业控制台整体换成浅色同色系拟物表面。所有元素仿佛从同一块 `#e0e5ec` 材质中凸起或压入，靠光影而非边框表达层级。保留现有三页结构与全部交互，不删功能。
+「工程图纸 + 任务控制台」：界面是观察智能体行为的仪表盘，而不是消费级产品。用网格、线框、编号、坐标与等宽数据表达工具链、计划执行和状态信号；不使用柔软阴影、胶囊卡片或彩色大面积填充。深色与浅色两套主题共享同一套蓝图语言，可手动切换并持久化。
 
-## 2. 表面与光影（强制规则）
+## 2. 主题 token
 
-| 项 | 值 |
-| --- | --- |
-| 基底色 | `#e0e5ec`（背景与所有组件同色，禁止纯白/纯黑） |
-| 次表面 | `#d1d9e6`（仅用于强调凹槽或内嵌区域） |
-| 暗影 | `#b8bcc2`，落在右下 |
-| 亮影 | `#ffffff`，落在左上 |
-| 光源 | 左上单点，全局一致 |
-| 凸面（可点击/卡片） | `8px 8px 16px #b8bcc2, -8px -8px 16px #ffffff` |
-| 凸面 hover | `4px 4px 8px #b8bcc2, -4px -4px 8px #ffffff`（只减弱阴影，禁止位移） |
-| 凹面（输入/激活/内容区） | `inset 4px 4px 8px #b8bcc2, inset -4px -4px 8px #ffffff` |
-| 深凹 | `inset 8px 8px 16px #b8bcc2, inset -8px -8px 16px #ffffff` |
-| 圆角 | 最小 12px，卡片 20–28px，胶囊 999px |
-| 边框 | 默认禁止；仅允许强调色 `border-left: 4px` 色条 |
-| 过渡 | `box-shadow .3s ease-in-out` |
-| 禁用 | 渐变背景、drop-shadow filter、彩色填充按钮/卡片、单侧阴影 |
+| Token | Dark（默认跟随系统） | Light |
+| --- | --- | --- |
+| `--bg` | `#0b0c0e` | `#f5f5f2` |
+| `--panel` | `#101216` | `#fbfbf8` |
+| `--panel-2` | `#14171c` | `#f0f0ec` |
+| `--line` | `#2a2f36` | `#c9cdc6` |
+| `--line-strong` | `#3d454f` | `#9aa39a` |
+| `--grid` | `rgba(190,210,235,.055)` | `rgba(40,60,80,.07)` |
+| `--text` | `#d7dee6` | `#1d2329` |
+| `--text-strong` | `#f0f4f8` | `#0d1116` |
+| `--muted` | `#7e8a97` | `#68727a` |
+| `--amber` | `#ffb454` | `#8a5a00` |
+| `--teal` | `#4fd1c5` | `#0b6b62` |
+| `--coral` | `#ff6f61` | `#b23a30` |
+| `--selection` | `rgba(255,180,84,.22)` | `rgba(138,90,0,.18)` |
 
-## 3. 色彩（强调色只用于文字 / 左侧色条 / 小圆点）
+实现：`:root` 为 dark 默认，`html[data-theme='light']` 覆盖；`App.tsx` 写入 `document.documentElement.dataset.theme`。避免大面积纯黑/纯白。
 
-- 主交互：`#6d5dfc`（紫）
-- 危险：`#ff6b6b`（珊瑚）
-- 成功：`#4ecdc4`（青绿）
-- 警示：`#ffe66d`（琥珀，文字用加深版 `#a87600`）
-- 正文：`#465262`；次要文字：`#7c8898`
+## 3. 蓝图语言
+
+- 背景：24px 细网格 + 120px 粗网格，低透明度，`background-attachment: fixed`。
+- 面板：`1px solid var(--line)` 线框 + 左上/右下 L 形角标（伪元素），不使用阴影。
+- 标题栏：编号（`RUN` / `A` / `B` / `SHEET 01`）+ 中文标题 + 英文小标 + 右侧计数。
+- 按钮：透明底 + 1px 线框；hover 线框转琥珀、填充 6% 琥珀；`:active` 下移 1px；`primary` 是唯一实心按钮（琥珀底 + 近黑字）。
+- 输入：`var(--bg)` 底 + 1px 线框；聚焦线框转琥珀并带 2px 外扩环。
+- 信号灯：6px 方形点，on 青绿、warning 琥珀、error 珊瑚；带 1px 外圈。
+- 消息：日志行结构，左侧 2px 角色色条（用户琥珀 / Agent 青绿），底部 1px 分隔线，不做气泡。
+- 工具：编号 + 名称 + source 标签 + 参数块 + 结果块，全部等宽；running 左边框琥珀。
+- 待办：方形 checkbox（`□ / ▶ / ✓`），in_progress 琥珀，completed 青绿。
+- 动效：面板淡入上移 0.35s、光标闪烁、状态点呼吸；遵守 `prefers-reduced-motion`。
 
 ## 4. 排版
 
-- 标题字体：`'DM Serif Display', 'Noto Serif SC', serif`，用于品牌与页面主标题，制造柔和编辑感
-- 正文/数字：`'Quicksand', 'Noto Sans SC', 'PingFang SC', sans-serif`
-- 代码与参数：`'JetBrains Mono', Consolas, monospace`
-- 标题字距略放大（1–2px），正文行高 1.65
+- 标题：`'Fraunces', 'Noto Serif SC', serif`（品牌、面板标题、欢迎语）
+- 正文：`'Archivo', 'Noto Sans SC', 'PingFang SC', sans-serif`
+- 数据/标签：`'IBM Plex Mono', 'JetBrains Mono', Consolas, monospace`
+- 英文标注：9–10px、大写、字距 1.2–1.8px
+- 正文行高 1.7；参数与日志行高 1.55
 
-## 5. 组件状态
+## 5. 布局
 
-- 按钮：静止凸面、按下凹面、hover 阴影减弱；主按钮用紫色文字+紫色小圆点，不做紫色实心填充
-- 导航：选中项凹面 + 紫色文字；未选中凸面/平坦
-- 输入/文本域：深凹面，聚焦时阴影略加深，无边框高亮
-- 消息卡片：凸面 + 左侧 4px 强调色条（用户紫 / Agent 青绿 / 工具灰）
-- 工具行、待办行、会话项：凹面或凸面成对出现，激活态切凹面
-- 开关/复选：外轨道凹面，滑块凸面
+- 侧栏 216px：线框品牌方块、图纸目录（SHEET INDEX）、模型状态；760px 收窄为 64px 图标栏。
+- 顶栏 56px：`AGENTTOBS / SHEET 0x`、`WORKSPACE ./AgentToBS`、`LINK SSE` 状态、主题切换按钮。
+- Chat：`1fr + 340px` 双栏；右侧 A 计划 / B 工具 / C 子单元。
+- Settings：两列网格，模型连接面板跨两列。
+- Sessions：`grid-template-areas` 显式排布（sessions / records / memory / user / episodes），不再依赖 `nth-child`。
 
-## 6. 验收
+## 6. 主题切换
 
-1. 三页均使用 `#e0e5ec` 基底，无渐变、无组件边框
-2. 所有可点击元素具备双向阴影，输入类具备内阴影
-3. 页面在 1440×900 与 900×900 视口无重叠、无横向滚动
-4. `npm run build` 通过；Playwright 截图人工检查通过
-5. 功能回归：SSE 聊天、工具时间线、会话切换、设置保存均正常
+- 初始化顺序：`localStorage('agenttosbs:theme')` → `matchMedia('(prefers-color-scheme: light)')` → `dark`。
+- 顶栏按钮显示当前主题（`DARK` / `LIGHT`），点击切换并写回 `localStorage`。
+- 按钮必须有 `aria-label` 与 `aria-pressed`。
+
+## 7. 验收
+
+1. Dark / Light 两套主题均可完整渲染，切换后刷新保持。
+2. 三页无横向滚动、无重叠；1440×900、900×900、600×900 检查通过。
+3. 面板均为线框 + 角标，无阴影、无胶囊大圆角；按钮/输入状态符合第 3 节。
+4. `python -m pytest -q` 45 项通过；`npm run build --prefix web` 成功。
+5. 功能回归：SSE 聊天、工具时间线、会话切换/删除、设置保存、主题切换均正常。

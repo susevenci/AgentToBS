@@ -1,5 +1,7 @@
 # Neumorphism UI 改造实现计划
 
+> **Superseded（2026-12-11）：** 新拟物派经用户确认不适合本智能体前端，已由「蓝图控制台 + 黑白双主题」重构取代。本文件仅保留为历史记录，请勿按此继续执行。新规范见 `docs/specs/UI.md` v2.0。
+
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** 将 AgentToBS 前端由深色工业风整体改为新拟物派（Soft UI）风格，严格遵循 `docs/specs/UI.md`，功能不变。
